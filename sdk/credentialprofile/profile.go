@@ -137,12 +137,8 @@ func (p Policy) ValidateCSR(data []byte, deviceID string, generation uint64) (*x
 	if p.valid() != nil || !validID.MatchString(deviceID) || generation == 0 || len(data) == 0 || len(data) > MaxCSRSize {
 		return nil, fmt.Errorf("invalid CSR policy or size")
 	}
-	b := bytes.TrimSpace(data)
-	if !bytes.HasPrefix(b, []byte("-----BEGIN CERTIFICATE REQUEST-----")) {
-		return nil, fmt.Errorf("invalid CSR encoding")
-	}
-	block, rest := pem.Decode(b)
-	if block == nil || block.Type != "CERTIFICATE REQUEST" || len(block.Headers) != 0 || len(bytes.TrimSpace(rest)) != 0 {
+	block, rest := publicBlock(data, "CERTIFICATE REQUEST")
+	if block == nil || len(rest) != 0 {
 		return nil, fmt.Errorf("invalid CSR encoding")
 	}
 	r, e := x509.ParseCertificateRequest(block.Bytes)
@@ -185,17 +181,31 @@ func (p Policy) ValidateCSR(data []byte, deviceID string, generation uint64) (*x
 	}
 	return r, nil
 }
+
+// publicBlock returns the first PEM block and the text after it. The decoder
+// skips malformed text in front of a block, so everything it consumed must match
+// the block's own encoding; otherwise private bytes could hide there.
+func publicBlock(data []byte, kind string) (*pem.Block, []byte) {
+	data = bytes.TrimSpace(data)
+	block, rest := pem.Decode(data)
+	if block == nil || block.Type != kind || len(block.Headers) != 0 {
+		return nil, nil
+	}
+	compact := func(text []byte) []byte { return bytes.Join(bytes.Fields(text), nil) }
+	if !bytes.Equal(compact(data[:len(data)-len(rest)]), compact(pem.EncodeToMemory(block))) {
+		return nil, nil
+	}
+	return block, bytes.TrimSpace(rest)
+}
+
 func ParseChain(data []byte) ([]*x509.Certificate, error) {
 	if len(data) == 0 || len(data) > MaxChainSize {
 		return nil, fmt.Errorf("invalid certificate chain size")
 	}
 	var result []*x509.Certificate
 	for rest := bytes.TrimSpace(data); len(rest) > 0; {
-		if !bytes.HasPrefix(rest, []byte("-----BEGIN CERTIFICATE-----")) {
-			return nil, fmt.Errorf("invalid certificate chain encoding")
-		}
-		block, tail := pem.Decode(rest)
-		if block == nil || block.Type != "CERTIFICATE" || len(block.Headers) != 0 || len(result) == 8 {
+		block, tail := publicBlock(rest, "CERTIFICATE")
+		if block == nil || len(result) == 8 {
 			return nil, fmt.Errorf("invalid certificate chain encoding")
 		}
 		c, e := x509.ParseCertificate(block.Bytes)
@@ -203,7 +213,7 @@ func ParseChain(data []byte) ([]*x509.Certificate, error) {
 			return nil, fmt.Errorf("invalid certificate")
 		}
 		result = append(result, c)
-		rest = bytes.TrimSpace(tail)
+		rest = tail
 	}
 	if len(result) == 0 {
 		return nil, fmt.Errorf("empty certificate chain")

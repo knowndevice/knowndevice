@@ -156,6 +156,9 @@ func (c *Client) call(ctx context.Context, application bool, path string, reques
 		if mutation {
 			return Response{}, fmt.Errorf("mutation response cannot establish absence: %w", device.ErrUnknown)
 		}
+		if len(response.Certificate) != 0 || response.Activation != nil || response.Retirement != nil {
+			return Response{}, fmt.Errorf("response reports absence beside a result: %w", device.ErrUnknown)
+		}
 		return Response{}, device.ErrNotFound
 	default:
 		return Response{}, fmt.Errorf("unrecognized control result: %w", device.ErrUnknown)

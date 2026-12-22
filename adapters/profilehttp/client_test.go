@@ -394,6 +394,7 @@ func TestAuthenticatedRoleResponsesRequireMatchingDecisions(t *testing.T) {
 		{"fixture-issuance", "/issue", "authority", "issued", "issued", nil},
 		{"mutation-cannot-prove-absence", "/issue", "authority", "not-started", "not-started", device.ErrUnknown},
 		{"exact-lookup-absence", "/lookup", "authority", "not-started", "not-started", device.ErrNotFound},
+		{"lookup-absence-beside-certificate", "/lookup", "authority", "not-started", "not-started", device.ErrUnknown},
 		{"wrong-lookup-role", "/lookup", "platform", "not-started", "not-started", device.ErrUnknown},
 		{"issued-lookup-proof", "/lookup", "authority", "not-started", "issued", device.ErrUnknown},
 		{"unbound-lookup-not-found", "/lookup", "authority", "not-found", "not-found", device.ErrUnknown},
@@ -420,7 +421,11 @@ func TestAuthenticatedRoleResponsesRequireMatchingDecisions(t *testing.T) {
 			requests := pipeRoleResponse(t, c, server.Server, func(in device.RoleRequest) device.RoleResponse {
 				role, _ := c.snapshot.Role("control")
 				v := device.Evidence{APIVersion: device.V2, Role: tc.role, Action: tc.path[1:], RequestID: in.RequestID, Plan: in.Plan, Revision: 1, Reference: in.Plan.OperationID, Source: role.LeafPins[0], ObservedAt: time.Now().UTC(), Deadline: in.Plan.ExpiresAt, Status: tc.evidenceStatus}
-				return device.RoleResponse{Status: tc.status, Evidence: &v}
+				out := device.RoleResponse{Status: tc.status, Evidence: &v}
+				if tc.name == "lookup-absence-beside-certificate" {
+					out.Certificate = []byte("issued certificate")
+				}
+				return out
 			})
 			var err error
 			switch tc.path {

@@ -3,12 +3,14 @@
 package credentialprofile
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/asn1"
+	"encoding/base64"
 	"encoding/pem"
 	"math/big"
 	"testing"
@@ -161,6 +163,64 @@ func TestP2P8ExactKeyAndPublicChain(t *testing.T) {
 		})
 	}
 }
+
+// A PEM decoder skips malformed text in front of a block, so private bytes there
+// would travel with an artifact that is stored and sent as public.
+func TestTextHiddenInPublicArtifactsIsRefused(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+	ca, caKey, _ := testCA(t, now)
+	p, _ := Find(ReferenceID, 1)
+	k := testKey(t)
+	csr, err := p.CreateCSR(k, "gateway", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaf := testLeaf(t, p, k, ca, caKey, now, nil)
+	issuer := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: ca.Raw})
+	der, err := x509.MarshalPKCS8PrivateKey(k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret := base64.StdEncoding.EncodeToString(der)
+	join := func(parts ...[]byte) []byte { return bytes.Join(parts, nil) }
+	for name, hidden := range map[string]func(string) []byte{
+		"unterminated block": func(kind string) []byte { return []byte("-----BEGIN " + kind + "-----\n" + secret + "\n") },
+		"malformed block": func(kind string) []byte {
+			return []byte("-----BEGIN " + kind + "-----\n!" + secret + "\n-----END " + kind + "-----\n")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, chain := range [][]byte{join(hidden("CERTIFICATE"), leaf), join(leaf, hidden("CERTIFICATE"), issuer), join(leaf, issuer, hidden("CERTIFICATE"))} {
+				if _, err := ParseChain(chain); err == nil {
+					t.Fatal("chain with hidden text accepted")
+				}
+			}
+			if _, err := p.ValidateCSR(join(hidden("CERTIFICATE REQUEST"), csr), "gateway", 2); err == nil {
+				t.Fatal("CSR with hidden text accepted")
+			}
+		})
+	}
+	block, _ := pem.Decode(leaf)
+	for name, chain := range map[string][]byte{
+		"CRLF":        bytes.ReplaceAll(join(leaf, issuer), []byte("\n"), []byte("\r\n")),
+		"single line": []byte("-----BEGIN CERTIFICATE-----\n" + base64.StdEncoding.EncodeToString(block.Bytes) + "\n-----END CERTIFICATE-----"),
+		"blank lines": join([]byte("\n\n"), leaf, []byte("\n\n"), issuer, []byte("\n")),
+	} {
+		if certificates, err := ParseChain(chain); err != nil || !bytes.Equal(certificates[0].RawSubjectPublicKeyInfo, mustSPKI(t, k)) {
+			t.Fatalf("%s: ordinary chain refused: %v", name, err)
+		}
+	}
+}
+
+func mustSPKI(t *testing.T, k *ecdsa.PrivateKey) []byte {
+	t.Helper()
+	b, err := x509.MarshalPKIXPublicKey(k.Public())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
 func TestP17ClosedIntervalAndActivationMargin(t *testing.T) {
 	p, _ := Find(StableID, 1)
 	now := time.Now().UTC().Truncate(time.Second)

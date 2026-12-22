@@ -71,6 +71,19 @@ development profile.
   unavailable endpoints, timeouts and generic errors remain unknown.
 - Report an active v2 probe during a pending rotation as unavailable (exit 3,
   unknown health) instead of building an adapter without the target plan.
+- Require a current application observation before withdrawal or revocation also
+  when an interrupted operation resumes at that step.
+- Do not store a rotation that the expired active certificate can never
+  authorize. It blocked recovery until manual intervention.
+- Report a refused plan under its own identifiers, and leave the outcome of
+  another pending operation unchanged.
+- Treat an absence response that carries a certificate or another result as
+  unknown, so it cannot lead to a second issuance.
+- Refuse a CSR or certificate chain with text hidden in front of a PEM block. A
+  decoder skips such text, which could contain a private key.
+- Sync key-store files again when an interrupted staging resumes, before the
+  slot is used for issuance.
+- Let the reference lab control service start after an interrupted policy write.
 
 ### Repository and build
 

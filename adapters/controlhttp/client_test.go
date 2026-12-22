@@ -164,9 +164,11 @@ func TestStatusBindingAndSafeUnknown(t *testing.T) {
 		name       string
 		status     string
 		badBinding bool
+		artifact   bool
 		want       error
 	}{
 		{name: "not found", status: "not-found", want: device.ErrNotFound},
+		{name: "not found beside a certificate", status: "not-found", artifact: true, want: device.ErrUnknown},
 		{name: "unknown", status: "unknown", want: device.ErrUnknown},
 		{name: "denied", status: "denied", want: device.ErrDenied},
 		{name: "unsupported", status: "unsupported", want: device.ErrUnsupported},
@@ -184,6 +186,9 @@ func TestStatusBindingAndSafeUnknown(t *testing.T) {
 				response.Status = test.status
 				if test.badBinding {
 					response.OperationID = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+				}
+				if test.artifact {
+					response.Certificate = []byte("issued certificate")
 				}
 				w.Header().Set("Content-Type", "application/json")
 				_ = json.NewEncoder(w).Encode(response)
