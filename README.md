@@ -25,7 +25,7 @@ stdio adapter path on a separate fresh, pinned process composition.
 
 ## Run the reference path
 
-Install Go 1.27.3, Python 3.11+, Bash, Make, a C compiler for the race tests
+Install Go 1.27.5, Python 3.11+, Bash, Make, a C compiler for the race tests
 and Docker with Compose. No hosted account is required. The first build downloads pinned Go dependencies; the lab
 downloads digest-pinned images.
 
@@ -57,8 +57,8 @@ They remain separate from device evidence.
 | Cobra CLI, strict JSON/YAML, bounded digest-bound plans | Implemented |
 | SQLite WAL/FULL journal, version refusal, writer lock, revision fencing | Implemented |
 | Two ECDSA software signer slots, synced pointer, retirement tombstones | Implemented |
-| `step-ca` 0.30.2 issuance/revoke and unknown-result reconciliation | Implemented in the reference profile |
-| Mosquitto 2.0.22 mTLS, generational ACL, external MQTT 5 probe | Implemented in the reference profile |
+| `step-ca` 0.31.0 issuance/revoke and unknown-result reconciliation | Implemented in the reference profile |
+| Mosquitto 2.0.23 mTLS, generational ACL, external MQTT 5 probe | Implemented in the reference profile |
 | Independent application activation and server-observed confirmation | Implemented in the reference profile |
 | Separate device recovery signer and current entitlement checks | Implemented in the reference profile |
 | Linux amd64/arm64 binaries | Built by `make build`; runtime evidence names its architecture |

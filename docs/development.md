@@ -1,6 +1,6 @@
 # Development
 
-Use Go 1.27.3, Python 3.11 or newer and a C compiler for the race tests
+Use Go 1.27.5, Python 3.11 or newer and a C compiler for the race tests
 (`build-essential` on Debian or Ubuntu). Go dependencies are pinned in go.mod
 and verified by go.sum; scripts use the Python standard library. `make check`
 runs repository checks, checks the Go toolchain, lints workflows, scans for

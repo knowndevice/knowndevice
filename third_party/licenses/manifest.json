@@ -11,34 +11,34 @@
     },
     {
       "module": "github.com/eclipse/paho.golang",
-      "version": "v0.23.0",
+      "version": "v0.24.0",
       "upstreamFile": "LICENSE",
-      "file": "github.com/eclipse/paho.golang@v0.23.0/LICENSE",
-      "sourceArchive": "https://proxy.golang.org/github.com/eclipse/paho.golang/@v/v0.23.0.zip",
+      "file": "github.com/eclipse/paho.golang@v0.24.0/LICENSE",
+      "sourceArchive": "https://proxy.golang.org/github.com/eclipse/paho.golang/@v/v0.24.0.zip",
       "sha256": "e2bcf9854f46a58b6e6f014d64e102a6b4e35a87d117094903e66fb68454a3fd"
     },
     {
       "module": "github.com/eclipse/paho.golang",
-      "version": "v0.23.0",
+      "version": "v0.24.0",
       "upstreamFile": "edl-v10",
-      "file": "github.com/eclipse/paho.golang@v0.23.0/edl-v10",
-      "sourceArchive": "https://proxy.golang.org/github.com/eclipse/paho.golang/@v/v0.23.0.zip",
+      "file": "github.com/eclipse/paho.golang@v0.24.0/edl-v10",
+      "sourceArchive": "https://proxy.golang.org/github.com/eclipse/paho.golang/@v/v0.24.0.zip",
       "sha256": "83bbba033dc985487e321b6dfde111772affb73460be48726299fed3da684b1c"
     },
     {
       "module": "github.com/eclipse/paho.golang",
-      "version": "v0.23.0",
+      "version": "v0.24.0",
       "upstreamFile": "epl-v20",
-      "file": "github.com/eclipse/paho.golang@v0.23.0/epl-v20",
-      "sourceArchive": "https://proxy.golang.org/github.com/eclipse/paho.golang/@v/v0.23.0.zip",
+      "file": "github.com/eclipse/paho.golang@v0.24.0/epl-v20",
+      "sourceArchive": "https://proxy.golang.org/github.com/eclipse/paho.golang/@v/v0.24.0.zip",
       "sha256": "209fe24bf55677bbf81c2b0481c1403201fab57b3b4c609971eba4ec8162b99c"
     },
     {
       "module": "github.com/google/jsonschema-go",
-      "version": "v0.4.3",
+      "version": "v0.4.4",
       "upstreamFile": "LICENSE",
-      "file": "github.com/google/jsonschema-go@v0.4.3/LICENSE",
-      "sourceArchive": "https://proxy.golang.org/github.com/google/jsonschema-go/@v/v0.4.3.zip",
+      "file": "github.com/google/jsonschema-go@v0.4.4/LICENSE",
+      "sourceArchive": "https://proxy.golang.org/github.com/google/jsonschema-go/@v/v0.4.4.zip",
       "sha256": "2d56c53449691d85d9aea245eb8dac12713e9075d70d5557b82ae1e94805b357"
     },
     {
@@ -123,18 +123,18 @@
     },
     {
       "module": "modernc.org/libc",
-      "version": "v1.79.0",
+      "version": "v1.80.1",
       "upstreamFile": "LICENSE",
-      "file": "modernc.org/libc@v1.79.0/LICENSE",
-      "sourceArchive": "https://proxy.golang.org/modernc.org/libc/@v/v1.79.0.zip",
+      "file": "modernc.org/libc@v1.80.1/LICENSE",
+      "sourceArchive": "https://proxy.golang.org/modernc.org/libc/@v/v1.80.1.zip",
       "sha256": "95ff867eb55a56935fa7492406cfa953fb7c13ca73f4c0a86ae05756b4605600"
     },
     {
       "module": "modernc.org/libc",
-      "version": "v1.79.0",
+      "version": "v1.80.1",
       "upstreamFile": "LICENSE-3RD-PARTY.md",
-      "file": "modernc.org/libc@v1.79.0/LICENSE-3RD-PARTY.md",
-      "sourceArchive": "https://proxy.golang.org/modernc.org/libc/@v/v1.79.0.zip",
+      "file": "modernc.org/libc@v1.80.1/LICENSE-3RD-PARTY.md",
+      "sourceArchive": "https://proxy.golang.org/modernc.org/libc/@v/v1.80.1.zip",
       "sha256": "f597097efe3d97021f89170746bd3a0fb9a8b6fb26b82043ed68a4e0283bee6c"
     },
     {
@@ -187,42 +187,42 @@
     },
     {
       "module": "modernc.org/sqlite",
-      "version": "v1.61.0",
+      "version": "v1.64.0",
       "upstreamFile": "LICENSE",
-      "file": "modernc.org/sqlite@v1.61.0/LICENSE",
-      "sourceArchive": "https://proxy.golang.org/modernc.org/sqlite/@v/v1.61.0.zip",
+      "file": "modernc.org/sqlite@v1.64.0/LICENSE",
+      "sourceArchive": "https://proxy.golang.org/modernc.org/sqlite/@v/v1.64.0.zip",
       "sha256": "c6fe05491a60ae13bcd223088d2705e36dede24e5587226231d2459ada5c4822"
     },
     {
       "module": "modernc.org/sqlite",
-      "version": "v1.61.0",
+      "version": "v1.64.0",
       "upstreamFile": "LICENSE-3RD-PARTY.md",
-      "file": "modernc.org/sqlite@v1.61.0/LICENSE-3RD-PARTY.md",
-      "sourceArchive": "https://proxy.golang.org/modernc.org/sqlite/@v/v1.61.0.zip",
-      "sha256": "4194f8e7119be72babd499db4f6f1f7547e36e8a7bffcb2b9c8df241b8f1576a"
+      "file": "modernc.org/sqlite@v1.64.0/LICENSE-3RD-PARTY.md",
+      "sourceArchive": "https://proxy.golang.org/modernc.org/sqlite/@v/v1.64.0.zip",
+      "sha256": "f4a00ade8f4057ab0ea49097d9c459df8559fcf10ca78da0c950343fb7428d37"
     },
     {
       "module": "modernc.org/sqlite",
-      "version": "v1.61.0",
+      "version": "v1.64.0",
       "upstreamFile": "LICENSE-SQLITE",
-      "file": "modernc.org/sqlite@v1.61.0/LICENSE-SQLITE",
-      "sourceArchive": "https://proxy.golang.org/modernc.org/sqlite/@v/v1.61.0.zip",
+      "file": "modernc.org/sqlite@v1.64.0/LICENSE-SQLITE",
+      "sourceArchive": "https://proxy.golang.org/modernc.org/sqlite/@v/v1.64.0.zip",
       "sha256": "8438c9c89b849131ead81d5435cb97fcf052df5b0b286dda8a2d4c29e6cb3fd0"
     },
     {
       "module": "modernc.org/sqlite",
-      "version": "v1.61.0",
+      "version": "v1.64.0",
       "upstreamFile": "LICENSE-SQLITE_VEC",
-      "file": "modernc.org/sqlite@v1.61.0/LICENSE-SQLITE_VEC",
-      "sourceArchive": "https://proxy.golang.org/modernc.org/sqlite/@v/v1.61.0.zip",
+      "file": "modernc.org/sqlite@v1.64.0/LICENSE-SQLITE_VEC",
+      "sourceArchive": "https://proxy.golang.org/modernc.org/sqlite/@v/v1.64.0.zip",
       "sha256": "6ce72bbe12d975bd5286e5ab0a064c069693300c47bccbc57bec18485f1621ea"
     },
     {
       "component": "Go standard library and runtime",
-      "version": "go1.27.3",
+      "version": "go1.27.5",
       "upstreamFile": "LICENSE",
-      "file": "go@go1.27.3/LICENSE",
-      "sourceArchive": "https://go.dev/dl/go1.27.3.src.tar.gz",
+      "file": "go@go1.27.5/LICENSE",
+      "sourceArchive": "https://go.dev/dl/go1.27.5.src.tar.gz",
       "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
     }
   ]

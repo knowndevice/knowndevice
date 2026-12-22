@@ -21,7 +21,7 @@ make check
 make demo
 ```
 
-Use Go 1.27.3 and Python 3.11+. See [development](docs/development.md) for
+Use Go 1.27.5 and Python 3.11+. See [development](docs/development.md) for
 tool configuration and conventions for code and
 documentation. `make check` and `make demo` need
 no services. The reference and profile labs also need Docker with Compose;

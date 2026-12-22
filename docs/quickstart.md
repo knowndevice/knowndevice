@@ -8,7 +8,7 @@ This guide retains the v1alpha1 reference path. The
 [explicit credential profile guide](reference/credential-profiles.md) creates a
 separate fresh v1alpha2 lab; existing reference identities/stores are not converted.
 
-Install Go 1.27.3, Python 3.11+, Bash, Make, a C compiler and Docker with
+Install Go 1.27.5, Python 3.11+, Bash, Make, a C compiler and Docker with
 Compose running Linux containers. The race tests in `make check` need the C
 compiler: `build-essential` on Debian or Ubuntu, the Xcode Command Line Tools on
 macOS. From the repository root:

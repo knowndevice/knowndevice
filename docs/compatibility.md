@@ -27,7 +27,7 @@ read-only version inspection cannot safely reconstruct it. Keep journal,
 sidecars, slots, pointer and tombstones together. No backup/restore tool or
 clone resistance is delivered.
 
-Go 1.27.3 builds Linux amd64/arm64. Runtime evidence must state architecture and
+Go 1.27.5 builds Linux amd64/arm64. Runtime evidence must state architecture and
 emulation; cross-compilation is not hardware evidence. Negative expired-client
 TLS observation depends on the tested alert shape; unknown shapes fail closed.
 

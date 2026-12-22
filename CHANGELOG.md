@@ -75,7 +75,7 @@ development profile.
 ### Repository and build
 
 - Set the module path to `github.com/knowndevice/knowndevice`.
-- Pin Go 1.27.3, which includes `crypto/x509` security fixes.
+- Pin Go 1.27.5, which includes `crypto/x509` security fixes.
 - Add `scripts/lab_matrix.sh`, which runs the reference and both profile labs
   with built-in and generated-process adapters for one Linux architecture.
   CI runs it natively on amd64 and arm64.
@@ -85,7 +85,7 @@ development profile.
   containers and networks left after the run and the detected Docker mode.
 - Fix the CI workflow, which used the `runner` context in job-level `env`.
 - Check license coverage against both `go.mod` files in the gate, and document
-  how to handle dependency updates. Update SQLite to 1.61.0, yaml to 3.0.6 and
+  how to handle dependency updates. Update SQLite to 1.64.0, yaml to 3.0.6 and
   their indirect modules, with license files and generated adapter templates.
 - Give profile lab process compositions a 10 s request timeout, because two
   activation requests share one process call scope.
@@ -94,8 +94,10 @@ development profile.
 - Add `bash scripts/fs_faults.sh --execute` for the filesystem-fault
   profiles and a `filesystem-faults` CI job on native amd64 and arm64
   that retains logs and summaries.
-- Update the reference and profile labs from step-ca 0.29.0 to 0.30.2 and name
-  the new version in the documents that describe the current labs.
+- Update the reference and profile labs from step-ca 0.29.0 to 0.31.0 and from
+  Mosquitto 2.0.22 to 2.0.23, and name the new versions in the documents that
+  describe the current labs. Update paho.golang to 0.24.0 and jsonschema-go to
+  0.4.4.
 - Pin Go to `.go-version` and reject other versions; lint workflows with
   actionlint and shellcheck; fail on called govulncheck findings without
   reviewed exceptions. Run a `dco` sign-off check on pull requests; upload
