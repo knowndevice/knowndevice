@@ -170,13 +170,16 @@ power-cut test of `internal/rotation` on ext4 images. Results go to a new
 closer look. The `filesystem-faults` CI job runs the same command. `make check`
 runs the other rotation tests; the power-cut test is skipped there.
 
-`KNOWNDEVICE_ROTATION_SEQUENCES=1000 go test -run
-'TestRandomSequences|TestArbitraryAnswers' ./internal/rotation` runs more random
-sequences than the default of 60. `KNOWNDEVICE_ROTATION_ALL=1 go test -run
-TestAllAnswers -timeout 2h ./internal/rotation` lets the run after an
-interruption meet every sequence of answers. That takes about half an hour on
-two processor cores. Without the variable the test picks ten sequences for each
-state.
+Two longer runs need a variable. The first repeats the random tests with 1000
+sequences instead of 60. The second tests the next run after an interruption
+against every sequence of responses, about 2.5 million, and takes about half an
+hour on two processor cores. Without the variable that test picks 4,440 of them
+at random.
+
+```sh
+KNOWNDEVICE_ROTATION_SEQUENCES=1000 go test -run 'TestRandomSequences|TestArbitraryAnswers' ./internal/rotation
+KNOWNDEVICE_ROTATION_ALL=1 go test -run TestAllAnswers -timeout 2h ./internal/rotation
+```
 
 The real generated-data integration matrix runs separately with the
 [reference quickstart](quickstart.md). It uses digest-pinned Docker images,

@@ -57,13 +57,13 @@ keep working. Old and new certificate are both valid until the old one expires.
    command that passed before the switch and fails after it, and if a run finds an
    unfinished switch to a pair that is damaged or that the endpoint refuses by now.
    A missing confirmation is reported and changes nothing.
-4. Every reload is counted on disk before it runs. A switch counts as two, because it
-   reserves its way back. The link for the way back is created before the switch as
-   well, so a disk that fills up later cannot prevent it. At most six reloads are used
-   to replace one certificate. Two additional reloads are allowed only to switch away
-   from a pair that no longer works or to return to a working pair when the return was
-   interrupted or no reload was reserved for it. An operator can start a new series with
-   `--now`.
+4. Every reload is counted on disk before it runs. A switch counts as two reloads
+   because it reserves one reload to switch back. The link needed to switch back is also
+   created before the switch, so a disk that fills up later cannot prevent the return.
+   At most six reloads are used to replace one certificate. Two additional reloads are
+   allowed in two cases only: to switch away from a pair that no longer works, and to
+   return to a working pair if the return was interrupted or no reload was reserved for
+   it. An operator can start a new series with `--now`.
 5. The accepted pair is kept after switching back. The next attempt asks the
    endpoint about it again.
 6. The last pair that is known to work stays on disk until a rotation is verified. A
@@ -173,7 +173,7 @@ could lose both pairs. `adopt` refuses a directory that holds anything else.
 | Key, no certificate | Request a certificate again using the same key. The authority may already have issued an unused certificate. It expires on its own. |
 | Pair not switched | Check it again, then switch. |
 | Link on the new pair, which is damaged | Switch back. |
-| Link on the new pair, not confirmed | Ask the endpoint again. If it accepts the new pair, count another reload, then confirm or switch back. At the limit, switch back if an earlier switch has failed and a reload is left for that; otherwise keep the new pair without a reload and report it. If the endpoint accepts only the old pair, switch back. If it accepts neither, wait for the next run, or switch back with `--now`. |
+| Link on the new pair, not confirmed | Ask the endpoint again. If it accepts the new pair, count another reload, then confirm or switch back. At the reload limit, switch back if an earlier switch failed and a reload is still available for the return. Otherwise, keep the new pair without reloading and report that outcome. If the endpoint accepts only the old pair, switch back. If it accepts neither, wait for the next run, or switch back with `--now`. |
 | The same, but both certificates have expired | If the endpoint answers and refuses both, switch back, because only a new attempt asks for another certificate. |
 | Intent to switch back, or a full disk that prevented its record while the link for the way back is used up | Finish it. If the endpoint accepts only the new pair, go forward instead. If the old certificate has expired and no answer comes, wait for the next run. |
 | Confirmed, old files left | Remove everything except the confirmed pair and the last one before it that is known to work. |
@@ -275,18 +275,19 @@ that the tests of that moment did not contain.
    places that only root can reach, and it opened the file before the check. Creating the
    managed directory in a place like `/tmp` could change the permissions of somebody else's
    directory. The fourth is the limit of FUSE that is named above.
-9. The corrections of the seventh review, four faults. An endpoint that closed the
-   connection before it saw a certificate counted as refusing it. `--now` could not
-   leave a switch to a pair that was refused together with the old one. After a full
-   disk and a kill in the same moment, a run forgot an unfinished way back. A
-   certificate that arrived but could not be stored was requested again with every run.
-   A test for the third one found another: at the limit of reloads, a run kept a pair
-   with which two switches had failed. After a kill, a run that switched back or had to
-   wait could also report no reason or an old one.
-10. Only the corrections of the ninth review, three faults, each after a kill at one
-    certain moment. A run left the last reload unused although the old pair worked. A
-    disk that was full twice hid an unfinished way back. A certificate that had arrived
-    late cost another one an hour later.
+9. The corrections of the seventh review, four faults. If an endpoint closed the
+   connection before seeing a certificate, the program treated that as a refusal.
+   `--now` could not switch back when the endpoint refused both the new pair and the old
+   one. If the disk filled up as the process was killed, the next run lost track of an
+   unfinished switch back. A certificate that arrived but could not be stored was
+   requested again with every run. A test for the third fault found another problem. At
+   the reload limit, a run kept a pair after two failed attempts to switch to it. After
+   a kill, the next run could also report an outdated reason or no reason at all for
+   switching back or waiting.
+10. Only the corrections of the ninth review, three faults. Each needs a kill at one
+    certain moment. A run left the last reload unused although the old pair worked. If
+    the disk filled up twice, the run lost track of an unfinished switch back. When a
+    certificate arrived late, the program requested another one an hour later.
 
 The first version could also move the application to a stored pair without an answer
 of the endpoint once the current certificate had expired. That gained at most the
@@ -297,17 +298,17 @@ The tests and the lab now cover all these faults except the limit of FUSE. Many 
 can also come up in the random tests.
 
 After the sixth review a test was added that does not depend on chance. It interrupts
-six kinds of run at every step: a rotation, a way back, a refused pair, its replacement,
-the last way back that the limit allows and a switch after that. From each state that
-this leaves, the next run meets every sequence of answers of the endpoint, the authority
-and the commands. The run comes at once, after the current certificate has expired, or
-after both have. In one part of the test the endpoint accepts or refuses, in the other
-it accepts or does not respond. Other tests, most of them random, cover mixtures of the
-three, several runs in a row, full disks and failed reads. All sequences, about 2.5
-million, take half an hour on two processor cores; CI runs ten of them for each state,
-chosen at random. The rules of this test were too weak to notice the faults of the
-seventh and the ninth review and were rewritten twice; the sixth kind of run came with
-the tenth.
+six scenarios at every step. They cover a rotation, a switch back, refusal of a pair,
+replacement of that pair, the last switch back allowed by the limit and a switch after
+that. For each state left by an interruption, the test runs through every possible
+sequence of responses from the endpoint, the authority and the commands. The next run
+starts immediately, after the current certificate expires or after both certificates
+expire. In one part of the test, the endpoint accepts or refuses the pair. In the other,
+it accepts the pair or does not respond. Other tests, most of them random, cover
+mixtures of the three, several runs in a row, full disks and failed reads. All
+sequences, about 2.5 million, take half an hour on two processor cores; CI runs 4,440 of
+them, chosen at random. The test rules missed faults found in the seventh and ninth
+reviews, so they were rewritten twice. The tenth review added the sixth scenario.
 
 The reviews used the files and tests of this repository. No outside security audit has
 taken place.
