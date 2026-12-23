@@ -1,5 +1,8 @@
 # Reference quickstart
 
+This is the quickstart of the frozen [reference lab](reference/reference-lab.md). To
+rotate a certificate on your own device, use the [rotation guide](rotation.md).
+
 This development lab uses real `step-ca` and Mosquitto services with unique
 generated demo credentials. It exposes no host ports, needs no hosted login
 and does not configure production services.

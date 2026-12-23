@@ -8,6 +8,20 @@ No device release has been published. Stable SDK/migrations, published release
 artifacts, hardware protection and power-cut validation remain outside this
 development profile.
 
+### Rotation on one device
+
+- Added `knowndevice check`. It asks a real MQTT broker or HTTPS server whether it
+  accepts a certificate and whether it needs one at all.
+- Added `knowndevice rotate adopt`, `run` and `status`. They replace the key and
+  certificate of one TLS client without a server component. The endpoint has to
+  accept a new pair before the application gets it. If the application fails
+  with the new pair, the program restores the old pair if it still works.
+- Added systemd units, a rotation guide, RFC 0007, and a lab with step-ca, Mosquitto
+  and two gateways that run systemd.
+- Froze the reference controller, the credential profiles, the SDK, the process
+  adapters and the adapter generator. They get security fixes and dependency
+  updates only.
+
 ### Reference path
 
 - Added the architecture, roadmap, decision records, threat model and

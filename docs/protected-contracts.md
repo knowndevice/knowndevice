@@ -1,7 +1,34 @@
 # Protected contracts
 
-There is no stable 1.0 contract. Changes to these alpha surfaces require code,
-tests, schemas, examples and compatibility notes together:
+There is no stable 1.0 contract. Changes to the surfaces below require code, tests,
+examples and compatibility notes together.
+
+## Rotation on one device
+
+[RFC 0007](decisions/0007-standalone-rotation.md) defines them:
+
+- `current` moves to a new pair only after the endpoint has accepted it. Without an
+  answer it can at most move back to the confirmed pair.
+- `current` always holds a matching key and certificate, and changes with one
+  rename.
+- The device saves the new key before sending the certificate request. Before each
+  switch, it records the reload counts for the switch and the return, and creates
+  the link for the return. It records the intent to switch back before doing so. If
+  the disk is full, it can skip that record only if it already counted the return
+  when it counted the switch.
+- The last pair that is known to work stays on disk until a rotation is verified.
+- One lost connection to the endpoint or one failed read does not change the result
+  of a rotation.
+- A managed directory in which another user can change something is not used.
+- The device clock alone never replaces a working pair.
+- A missing confirmation is reported and never described as success.
+- A run that needs a person ends with a non-zero exit code.
+- No private key appears in reports, messages or `state.json`.
+- The paths in the managed directory, the exit codes and the configuration version.
+
+## Reference lab, frozen
+
+These alpha surfaces change only for a security fix:
 
 - Brand Known Device, CLI knowndevice, explicit namespaces knowndevice/v1alpha1 and v1alpha2.
 - CamelCase JSON; logical identity, credential generation, execution outcome,

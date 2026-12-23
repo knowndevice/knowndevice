@@ -9,10 +9,14 @@ expected behavior, observed behavior, and a minimal reproduction. Redact
 device identifiers and credentials. Report vulnerabilities privately using
 [SECURITY](SECURITY.md).
 
-For a new adapter or a behavior change, discuss an issue first. A small
-documentation correction can go straight to a pull request. An adapter
-needs success, timeout, duplicate-operation, interrupted-process, and
-unsupported-capability cases; see [protocol](protocol/README.md).
+The most useful contribution now is a report about a certificate rotation on real
+devices; there is an [issue form](https://github.com/knowndevice/knowndevice/issues/new?template=rotation.yml)
+for it. Discuss a behavior change in an issue first. A small documentation
+correction can go straight to a pull request.
+
+The [reference lab](docs/reference/reference-lab.md) with its SDK and adapters is
+frozen. It takes security fixes and dependency updates, and no new adapter or
+capability. The [roadmap](ROADMAP.md) says what decides about new work.
 
 ## Local development
 
