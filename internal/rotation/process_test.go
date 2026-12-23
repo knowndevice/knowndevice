@@ -127,8 +127,7 @@ func TestKilledProcessIsContinuedByTheNextOne(t *testing.T) {
 	must(t, err)
 
 	device := func(t *testing.T) (r *Rotator, configPath, app string) {
-		dir, err := filepath.EvalSymlinks(t.TempDir())
-		must(t, err)
+		dir := testpki.Dir(t)
 		file := func(name string, data []byte) string {
 			path := filepath.Join(dir, name)
 			must(t, os.WriteFile(path, data, 0o600))

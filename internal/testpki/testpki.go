@@ -16,9 +16,25 @@ import (
 	"io"
 	"math/big"
 	"net"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
+
+// Dir returns a new directory that the program trusts: its path has no symbolic link, and
+// nobody else can write there. With umask 002, the group could write to t.TempDir.
+func Dir(t testing.TB) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err == nil {
+		err = os.Chmod(dir, 0o755)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
 
 type CA struct {
 	Certificate *x509.Certificate

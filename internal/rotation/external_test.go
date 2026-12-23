@@ -152,7 +152,7 @@ func TestStepCAClient(t *testing.T) {
 func TestCheckVerdicts(t *testing.T) {
 	ca, other := testpki.New(t, "CA"), testpki.New(t, "other")
 	now := time.Now()
-	dir := t.TempDir()
+	dir := testpki.Dir(t)
 	write := func(name string, certificate, key []byte) (string, string) {
 		cert, private := filepath.Join(dir, name+".crt"), filepath.Join(dir, name+".pem")
 		must(t, os.WriteFile(cert, certificate, 0o600))

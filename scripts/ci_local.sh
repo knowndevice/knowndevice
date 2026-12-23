@@ -19,6 +19,8 @@ if [[ -z "$python" ]]; then
 fi
 if [[ -z "$python" ]]; then echo "Python 3.11+ is required; no tools were installed." >&2; exit 2; fi
 "$python" -c 'import sys; sys.exit(sys.version_info < (3, 11))'
+# Some tests refuse a directory that a group can write to, which umask 002 creates.
+umask 022
 export PYTHONDONTWRITEBYTECODE=1
 export GOCACHE="${GOCACHE:-$root/.cache/go-build}"
 export GOMODCACHE="${GOMODCACHE:-$root/.cache/go-mod}"

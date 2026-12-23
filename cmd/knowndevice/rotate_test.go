@@ -38,11 +38,7 @@ type gateway struct {
 
 func newGateway(t *testing.T, expiry time.Time) *gateway {
 	t.Helper()
-	dir, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	g := &gateway{t: t, dir: dir, ca: testpki.New(t, "device CA")}
+	g := &gateway{t: t, dir: testpki.Dir(t), ca: testpki.New(t, "device CA")}
 	g.broker = testpki.Broker(t, g.ca.Server(t), func(*x509.Certificate) int { return 0 })
 	server := httptest.NewUnstartedServer(http.HandlerFunc(g.rekey))
 	server.TLS = g.ca.Server(t)
@@ -60,7 +56,7 @@ endpoint: {mqtt: "%s"}
 reload: [/bin/sh, -c, "cat $KNOWNDEVICE_KEY > /dev/null"]
 health: [/bin/sh, -c, "test -s $KNOWNDEVICE_CERT"]
 timeout: 10s
-`, dir, roots, g.issuer, g.broker))
+`, g.dir, roots, g.issuer, g.broker))
 	return g
 }
 

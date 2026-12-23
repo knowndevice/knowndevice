@@ -950,7 +950,7 @@ func TestASourceThatChangesDuringItsCheck(t *testing.T) {
 	if os.Geteuid() != 0 {
 		t.Skip("needs root")
 	}
-	root := t.TempDir()
+	root := testpki.Dir(t)
 	hidden, source := filepath.Join(root, "hidden"), filepath.Join(root, "source")
 	for dir, mode := range map[string]os.FileMode{hidden: 0o700, source: 0o755} {
 		must(t, os.Mkdir(dir, mode))
@@ -995,9 +995,7 @@ func TestASourceThatChangesDuringItsCheck(t *testing.T) {
 }
 
 func TestCreatingTheDirectoryFollowsNoLink(t *testing.T) {
-	root, err := filepath.EvalSymlinks(t.TempDir())
-	must(t, err)
-	victim := filepath.Join(t.TempDir(), "victim")
+	root, victim := testpki.Dir(t), filepath.Join(t.TempDir(), "victim")
 	must(t, os.WriteFile(victim, nil, 0o600))
 	w := newWorldIn(t, filepath.Join(root, "a", "b", "gateway"))
 	w.observe = func(step string) {
@@ -1005,7 +1003,7 @@ func TestCreatingTheDirectoryFollowsNoLink(t *testing.T) {
 			must(t, os.Symlink(victim, filepath.Join(root, "a", "b")))
 		}
 	}
-	_, err = w.r.Adopt(w.pair("gateway"))
+	_, err := w.r.Adopt(w.pair("gateway"))
 	info, statErr := os.Stat(victim)
 	must(t, statErr)
 	if !errors.Is(err, fs.ErrExist) || info.Mode().Perm() != 0o600 {

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/knowndevice/knowndevice/internal/endpoint"
+	"github.com/knowndevice/knowndevice/internal/testpki"
 )
 
 // choice picks the answer to a question from a number of possibilities.
@@ -503,8 +504,7 @@ func TestAllAnswers(t *testing.T) {
 				for _, force := range []bool{false, true} {
 					t.Run(fmt.Sprintf("%s, %s, %s, force %t", name, later, otherwise, force), func(t *testing.T) {
 						t.Parallel()
-						root, err := filepath.EvalSymlinks(t.TempDir())
-						must(t, err)
+						root := testpki.Dir(t)
 						start := left.clone(filepath.Join(root, "start", "gateway"))
 						start.t = t
 						wait(start)

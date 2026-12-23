@@ -16,8 +16,7 @@ import (
 // and a valid configuration.
 func setup(t *testing.T) (string, string) {
 	t.Helper()
-	dir, err := filepath.EvalSymlinks(t.TempDir())
-	must(t, err)
+	dir := testpki.Dir(t)
 	must(t, os.WriteFile(filepath.Join(dir, "ca.pem"), testpki.New(t, "CA").PEM, 0o644))
 	must(t, os.WriteFile(filepath.Join(dir, "reload"), []byte("#!/bin/sh\n"), 0o755))
 	return dir, `apiVersion: knowndevice/rotation-v1alpha1

@@ -79,11 +79,7 @@ type world struct {
 
 func newWorld(t testing.TB) *world {
 	t.Helper()
-	root, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return newWorldIn(t, filepath.Join(root, "devices", "gateway"))
+	return newWorldIn(t, filepath.Join(testpki.Dir(t), "devices", "gateway"))
 }
 
 func newWorldIn(t testing.TB, dir string) *world {
@@ -319,7 +315,7 @@ func (w *world) state() *state {
 func (w *world) pair(name string) (certificate, key string) {
 	w.t.Helper()
 	chain, keyPEM := w.ca.Pair(w.t, name, w.real.Add(-time.Minute), w.real.Add(lifetime))
-	dir := w.t.TempDir()
+	dir := testpki.Dir(w.t)
 	certificate, key = filepath.Join(dir, "client.crt"), filepath.Join(dir, "client.pem")
 	for path, data := range map[string][]byte{certificate: chain, key: keyPEM} {
 		if err := os.WriteFile(path, data, 0o600); err != nil {
