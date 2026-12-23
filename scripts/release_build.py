@@ -23,7 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 MODULE = "github.com/knowndevice/knowndevice"
 COMMANDS = ("knowndevice", "kd-reference", "kd-profilelab", "kd-adapter", "kd-adaptergen")
 ARCHES = ("amd64", "arm64")
-DOCUMENTS = ("LICENSE", "NOTICE", "README.md", "CHANGELOG.md")
+DOCUMENTS = (
+    "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "docs/rotation.md",
+    "packaging/systemd/knowndevice-rotate@.service", "packaging/systemd/knowndevice-rotate@.timer",
+)
 DEV_VERSION = "0.0.0-dev"
 SEMVER = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
 GO_KEEP = {"GOPATH", "GOCACHE", "GOMODCACHE", "GOPROXY", "GOSUMDB", "GOPRIVATE", "GONOPROXY", "GONOSUMDB", "GOINSECURE"}

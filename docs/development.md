@@ -159,6 +159,25 @@ and recovery authorization. Run fuzz tests on protocol/config decoders and
 transition inputs. Native Linux and hardware evidence are separate from
 cross-compilation. Cross-building a binary is not a hardware test.
 
+`python3 scripts/rotation_lab.py --execute` rotates certificates in disposable
+containers. It starts step-ca, Mosquitto and two gateways with systemd and an
+unmodified MQTT client, and takes about four minutes. A sender publishes
+numbered messages throughout the test. Both clients must receive every message
+the broker confirmed to the sender. The gateway killed during the reload may
+lose the message it was handling. A separate privileged container repeats the
+power-cut test of `internal/rotation` on ext4 images. Results go to a new
+`.work/rotation-lab-<id>/`, or `--out`; `--keep` leaves the containers for a
+closer look. The `filesystem-faults` CI job runs the same command. `make check`
+runs the other rotation tests; the power-cut test is skipped there.
+
+`KNOWNDEVICE_ROTATION_SEQUENCES=1000 go test -run
+'TestRandomSequences|TestArbitraryAnswers' ./internal/rotation` runs more random
+sequences than the default of 60. `KNOWNDEVICE_ROTATION_ALL=1 go test -run
+TestAllAnswers -timeout 2h ./internal/rotation` lets the run after an
+interruption meet every sequence of answers. That takes about half an hour on
+two processor cores. Without the variable the test picks ten sequences for each
+state.
+
 The real generated-data integration matrix runs separately with the
 [reference quickstart](quickstart.md). It uses digest-pinned Docker images,
 an independent application/responder and actual killed CLI processes.
@@ -203,8 +222,8 @@ does not establish that a command or source claim is correct.
 
 ## Working on a change
 
-Claim an issue and reference it in the pull request. Each issue names a roadmap
-ID (KD-0xx) that the roadmap and design records cite.
+Claim an issue and reference it in the pull request. Older issues and design
+records use IDs such as KD-0xx from the earlier roadmap.
 For a larger change, explain the decisions, affected contracts, acceptance
 criteria, and observed checks. Durable decisions belong in ADRs and issues.
 Follow [CONTRIBUTING](../CONTRIBUTING.md) and the

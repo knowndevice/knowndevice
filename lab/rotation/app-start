@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# An unmodified MQTT client. It reads the pair when it starts. With the real path, its
+# command line shows which pair that is.
+set -eu
+pair="$(readlink -f /var/lib/knowndevice/gateway/current)"
+# The lab uses this file to simulate an application that reads a new pair and
+# cannot use it.
+if [ -e /etc/app-accepts-only ] && ! cmp -s "$pair/cert.pem" /etc/app-accepts-only; then
+  cat "$pair/key.pem" > /dev/null
+  echo "unusable certificate" >&2
+  exit 1
+fi
+exec mosquitto_sub -h broker -p 8883 --cafile /etc/knowndevice/roots.pem \
+  --cert "$pair/cert.pem" --key "$pair/key.pem" \
+  -i "$(hostname)" -c -q 1 -t lab/tick -t "$(hostname)/ping" -F '%t %p'
