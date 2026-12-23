@@ -7,6 +7,8 @@ RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --user-group app \
  && mkdir -p /etc/knowndevice /etc/issuer /var/lib/knowndevice
+# It scans the disks of the host, which can delay the boot by most of a minute.
+RUN systemctl mask e2scrub_reap.service
 COPY lab/rotation/app.service lab/rotation/alert@.service packaging/systemd/ /etc/systemd/system/
 COPY lab/rotation/short-timer.conf /etc/systemd/system/knowndevice-rotate@gateway.timer.d/lab.conf
 COPY lab/rotation/alert.conf /etc/systemd/system/knowndevice-rotate@gateway.service.d/lab.conf

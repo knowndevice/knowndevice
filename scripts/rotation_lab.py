@@ -184,7 +184,10 @@ class Lab:
     def power_cut(self):
         with self.step("power cut at every step, ext4, and the tests that need root"):
             tests = {"TestPowerCutAtEveryStep", "TestWatchOpenSeesAnotherProcess", "TestAReaderBeforeTheSwitchConfirmsNothing", "TestKilledProcessIsContinuedByTheNextOne", "TestAdoptionFollowsNobodyElse", "TestASourceThatChangesDuringItsCheck", "TestOnlyTrustedPathsAreUsed", "TestNobodyElseMayChangeTheManagedDirectory"}
-            script = f"cat > /tmp/rotation.test && chmod 755 /tmp/rotation.test && cd /tmp && ./rotation.test -test.v -test.count 1 -test.timeout 10m -test.run '^({'|'.join(tests)})$'"
+            # The container has nodes only for the loop devices that existed when it started,
+            # and all of them can be in use.
+            nodes = "for n in $(seq 0 255); do [ -e /dev/loop$n ] || mknod /dev/loop$n b 7 $n; done"
+            script = f"{nodes} && cat > /tmp/rotation.test && chmod 755 /tmp/rotation.test && cd /tmp && ./rotation.test -test.v -test.count 1 -test.timeout 10m -test.run '^({'|'.join(tests)})$'"
             result = run("docker", "run", "--rm", "--interactive", "--name", f"{self.prefix}-power-cut", "--network", "none", "--privileged", "--tmpfs", "/tmp:rw,exec,size=512m", "--tmpfs", "/work:rw,size=256m", "--env", "KNOWNDEVICE_POWER_CUT_DIR=/work", self.base, "sh", "-c", script, data=(self.out / "rotation.test").read_bytes(), check=False, timeout=660)
             output = result.stdout.decode() + result.stderr.decode()
             (self.logs / "power-cut.log").write_text(output)
