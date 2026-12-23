@@ -67,6 +67,10 @@ func Run(args []string) error {
 }
 
 func atomic(path string, b []byte) error {
+	// A leftover from an interrupted write never took effect.
+	if err := os.Remove(path + ".pending"); err != nil && !os.IsNotExist(err) {
+		return err
+	}
 	f, err := os.OpenFile(path+".pending", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return err

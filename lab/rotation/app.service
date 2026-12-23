@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Application that needs the certificate
+
+[Service]
+User=app
+ExecStart=/usr/local/bin/app-start
+StandardOutput=append:/var/log/app.log
+
+[Install]
+WantedBy=multi-user.target

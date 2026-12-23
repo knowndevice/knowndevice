@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Rotate the TLS client certificate of %i
+Documentation=https://github.com/knowndevice/knowndevice/blob/main/docs/rotation.md
+Wants=network-online.target
+After=network-online.target
+# A failed run needs a person. The guide shows a unit that tells somebody:
+#OnFailure=alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/knowndevice rotate run --config /etc/knowndevice/%i.yaml
+# At least 40 times the timeout in the configuration.
+TimeoutStartSec=40min
+UMask=0077
+# There is no sandbox here, because the unit also runs your reload, health and
+# issuer commands. Add one that they can live with.

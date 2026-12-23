@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# The application is healthy when it was started with the current pair and receives a
+# message that was sent just now. An old session would receive it as well.
+set -eu
+pair="$(readlink -f /var/lib/knowndevice/gateway/current)"
+process="$(systemctl show --property MainPID --value app)"
+if ! tr '\0' '\n' < "/proc/$process/cmdline" | grep -qxF "$pair/cert.pem"; then
+  echo "the application was not started with the current pair" >&2
+  exit 1
+fi
+token="$KNOWNDEVICE_SERIAL-$$"
+mosquitto_pub -h broker -p 8883 --cafile /etc/knowndevice/roots.pem \
+  --cert "$KNOWNDEVICE_CERT" --key "$KNOWNDEVICE_KEY" -q 1 -t "$(hostname)/ping" -m "$token"
+sleep 1
+grep -qF "$token" /var/log/app.log

@@ -225,6 +225,17 @@ func (e *Engine) failure(ctx context.Context, s device.State, err error) (Receip
 	return r, err
 }
 
+// refuse reports a plan that was not started. Another stored operation keeps
+// its own outcome.
+func refuse(s device.State, p device.Plan, err error) (Receipt, error) {
+	s.Operation = nil
+	r := Report(s)
+	r.OperationID, r.PlanDigest, r.TargetGeneration = p.OperationID, p.Digest, p.TargetGeneration
+	r.CompositionDigest, r.SnapshotDigest = p.CompositionDigest, p.SnapshotDigest
+	r.Outcome, r.Reason = reason(err)
+	return r, err
+}
+
 func (e *Engine) authorizationCredential(ctx context.Context, s device.State, p device.Plan) (*device.Credential, error) {
 	if p.Mode == "enroll" || p.Mode == "recover" {
 		if e.Recovery == nil || !e.Recovery.Recovery || e.Recovery.DeviceID != p.DeviceID {
@@ -404,15 +415,21 @@ func (e *Engine) Apply(ctx context.Context, p device.Plan) (Receipt, error) {
 	if err != nil {
 		return Receipt{}, err
 	}
+	stop := func(err error) (Receipt, error) {
+		if s.Operation == nil || s.Operation.Plan != p {
+			return refuse(s, p, err)
+		}
+		return e.failure(ctx, s, err)
+	}
 	if p.APIVersion == device.V2 && s.Operation != nil && s.Operation.Plan == p && s.Operation.Phase == device.Retired {
 		return CompletedHistory(s, p)
 	}
 	if err = e.prepareSnapshot(&s, p); err != nil {
-		return e.failure(ctx, s, err)
+		return stop(err)
 	}
 	early, latest, clockErr := e.interval(ctx, s.ClockFloor)
 	if clockErr != nil || e.Config.ClockTrust != "trusted-system-clock" {
-		return e.failure(ctx, s, device.ErrDenied)
+		return stop(device.ErrDenied)
 	}
 	if !p.ExpiresAt.After(latest) {
 		if s.Operation != nil && s.Operation.Plan == p && s.Operation.Phase == device.Retired {
@@ -421,21 +438,21 @@ func (e *Engine) Apply(ctx context.Context, p device.Plan) (Receipt, error) {
 			r.Reason = ""
 			return r, nil
 		}
-		return e.failure(ctx, s, device.ErrPlanExpired)
+		return stop(device.ErrPlanExpired)
 	}
 	if err := p.Validate(latest); err != nil {
-		return e.failure(ctx, s, device.ErrDenied)
+		return stop(device.ErrDenied)
 	}
 	digest, err := e.Config.Digest()
 	if err != nil {
-		return e.failure(ctx, s, err)
+		return stop(err)
 	}
 	if p.DeviceID != s.DeviceID || digest != p.ConfigDigest {
-		return e.failure(ctx, s, device.ErrConflict)
+		return stop(device.ErrConflict)
 	}
 	if s.Operation != nil && s.Operation.Plan.OperationID == p.OperationID {
 		if s.Operation.Plan != p {
-			return e.failure(ctx, s, device.ErrConflict)
+			return stop(device.ErrConflict)
 		}
 	} else {
 		active := uint64(0)
@@ -443,29 +460,30 @@ func (e *Engine) Apply(ctx context.Context, p device.Plan) (Receipt, error) {
 			active = s.Active.Binding.Generation
 		}
 		if (s.Operation != nil && s.Operation.Phase != device.Retired) || active != p.ExpectedGeneration || p.TargetGeneration != s.Counter+1 {
-			return e.failure(ctx, s, device.ErrConflict)
+			return stop(device.ErrConflict)
 		}
-		s.Counter = p.TargetGeneration
-		s.Operation = &device.Operation{Plan: p, Phase: device.Planned, Previous: s.Active, Outcome: "running"}
+		// Storing an operation that can never be authorized would block recovery.
+		if _, err := e.authorizationCredential(ctx, s, p); err != nil {
+			return stop(err)
+		}
+		operation := &device.Operation{Plan: p, Phase: device.Planned, Previous: s.Active, Outcome: "running"}
 		if p.APIVersion == device.V2 {
-			s.Operation.Snapshot = e.Snapshot.Bytes()
+			operation.Snapshot = e.Snapshot.Bytes()
 			if s.Active != nil {
 				store, ok := e.Keys.(publicStore)
 				if !ok {
-					return e.failure(ctx, s, device.ErrUnsupported)
+					return stop(device.ErrUnsupported)
 				}
-				previousCSR, loadErr := store.CSR(ctx, *s.Active)
-				if loadErr != nil {
-					return e.failure(ctx, s, loadErr)
+				if operation.PreviousCSR, err = store.CSR(ctx, *s.Active); err != nil {
+					return stop(err)
 				}
-				previousChain, loadErr := e.Keys.Certificate(ctx, *s.Active)
-				if loadErr != nil {
-					return e.failure(ctx, s, loadErr)
+				if operation.PreviousCertificate, err = e.Keys.Certificate(ctx, *s.Active); err != nil {
+					return stop(err)
 				}
-				s.Operation.PreviousCSR = previousCSR
-				s.Operation.PreviousCertificate = previousChain
 			}
 		}
+		s.Counter = p.TargetGeneration
+		s.Operation = operation
 	}
 	s.ClockFloor = early
 	s, err = e.Journal.Save(ctx, s, s.Revision)
@@ -593,14 +611,7 @@ func (e *Engine) Apply(ctx context.Context, p device.Plan) (Receipt, error) {
 				}
 			}
 		case device.Activated:
-			a, observeErr := e.Platform.ActivationStatus(ctx, p, target)
-			err = observeErr
-			if err == nil {
-				err = e.checkActivation(p, a, target)
-			}
-			if err == nil {
-				s, err = e.rememberActivation(ctx, s, a)
-			}
+			s, err = e.observeActivation(ctx, s, p, target)
 			if err != nil {
 				break
 			}
@@ -625,14 +636,7 @@ func (e *Engine) Apply(ctx context.Context, p device.Plan) (Receipt, error) {
 			if err != nil {
 				break
 			}
-			a, observeErr := e.Platform.ActivationStatus(ctx, p, target)
-			err = observeErr
-			if err == nil {
-				err = e.checkActivation(p, a, target)
-			}
-			if err == nil {
-				s, err = e.rememberActivation(ctx, s, a)
-			}
+			s, err = e.observeActivation(ctx, s, p, target)
 			if err != nil {
 				break
 			}
@@ -666,25 +670,21 @@ func (e *Engine) Apply(ctx context.Context, p device.Plan) (Receipt, error) {
 			r, retireErr := e.Platform.RetirementStatus(ctx, p, previous, target)
 			err = retireErr
 			if errors.Is(err, device.ErrNotFound) {
+				if s, err = e.observeActivation(ctx, s, p, target); err != nil {
+					break
+				}
 				r, err = e.Platform.Retire(ctx, p, previous, target)
 			}
 			if err == nil {
 				err = e.retirement(ctx, p, r, target)
 				if err == nil {
-					o.Retirement = &r
+					s.Operation.Retirement = &r
 					s, err = e.save(ctx, s, device.BrokerRetired)
 				}
 			}
 		case device.BrokerRetired:
 			// Broker restart also disconnects the new application session.
-			a, observeErr := e.Platform.ActivationStatus(ctx, p, target)
-			err = observeErr
-			if err == nil {
-				err = e.checkActivation(p, a, target)
-			}
-			if err == nil {
-				s, err = e.rememberActivation(ctx, s, a)
-			}
+			s, err = e.observeActivation(ctx, s, p, target)
 			if err != nil {
 				break
 			}
@@ -712,33 +712,22 @@ func (e *Engine) Apply(ctx context.Context, p device.Plan) (Receipt, error) {
 			}
 			err = e.Authority.RevocationStatus(ctx, p, previous, target)
 			if errors.Is(err, device.ErrNotFound) {
+				if s, err = e.observeActivation(ctx, s, p, target); err != nil {
+					break
+				}
 				err = e.Authority.Revoke(ctx, p, previous, target)
 			}
 			if err == nil {
 				s, err = e.save(ctx, s, device.CARevoked)
 			}
 		case device.CARevoked:
-			a, observeErr := e.Platform.ActivationStatus(ctx, p, target)
-			err = observeErr
-			if err == nil {
-				err = e.checkActivation(p, a, target)
-			}
-			if err == nil {
-				s, err = e.rememberActivation(ctx, s, a)
-			}
+			s, err = e.observeActivation(ctx, s, p, target)
 			if err != nil {
 				break
 			}
 			s, err = e.save(ctx, s, device.DestroyIntent)
 		case device.DestroyIntent:
-			a, observeErr := e.Platform.ActivationStatus(ctx, p, target)
-			err = observeErr
-			if err == nil {
-				err = e.checkActivation(p, a, target)
-			}
-			if err == nil {
-				s, err = e.rememberActivation(ctx, s, a)
-			}
+			s, err = e.observeActivation(ctx, s, p, target)
 			if err != nil {
 				break
 			}
@@ -770,6 +759,19 @@ func (e *Engine) Apply(ctx context.Context, p device.Plan) (Receipt, error) {
 			return e.failure(ctx, s, err)
 		}
 	}
+}
+
+// observeActivation stores a current application observation. An effect that
+// removes the previous credential needs one, also after a restart.
+func (e *Engine) observeActivation(ctx context.Context, s device.State, p device.Plan, target device.Credential) (device.State, error) {
+	a, err := e.Platform.ActivationStatus(ctx, p, target)
+	if err == nil {
+		err = e.checkActivation(p, a, target)
+	}
+	if err != nil {
+		return s, err
+	}
+	return e.rememberActivation(ctx, s, a)
 }
 
 func (e *Engine) probePointer(ctx context.Context, s device.State, c device.Credential) (*device.Probe, error) {

@@ -1,0 +1,11 @@
+apiVersion: knowndevice/rotation-v1alpha1
+directory: /var/lib/knowndevice/gateway
+group: app
+roots: /etc/knowndevice/roots.pem
+issuer:
+  stepCA: https://step-ca:9000
+endpoint:
+  mqtt: broker:8883
+reload: [/usr/bin/systemctl, restart, app]
+health: [/usr/local/bin/app-healthy]
+timeout: 10s

@@ -14,13 +14,14 @@ release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 
 COMMIT = "d7d16fd1d68f6b7a3df1aed97a9ad79aa6f338b6"
+TOOLCHAIN = "go" + (ROOT / ".go-version").read_text().strip()
 
 
 def build_info(**settings):
     values = {"-trimpath": "true", "CGO_ENABLED": "0", "GOOS": "linux", "GOARCH": "arm64", "vcs.revision": COMMIT, "vcs.modified": "false"}
     values.update(settings)
     return {
-        "GoVersion": "go1.27.3",
+        "GoVersion": TOOLCHAIN,
         "Path": "github.com/knowndevice/knowndevice/cmd/knowndevice",
         "Main": {"Path": "github.com/knowndevice/knowndevice", "Version": "v0.1.0"},
         "Deps": [
@@ -31,7 +32,7 @@ def build_info(**settings):
     }
 
 
-def fake_run(status="", tags="", goversion="go1.27.3", fail_arch=None):
+def fake_run(status="", tags="", goversion=TOOLCHAIN, fail_arch=None):
     def run(command, env=None):
         if command[:2] == ["git", "status"]:
             return status
@@ -67,13 +68,13 @@ class ReleaseBuildTests(unittest.TestCase):
                 release.check_version(version)
 
     def test_build_info_must_match_clean_pinned_target(self):
-        release.check_build(build_info(), "arm64", COMMIT, "go1.27.3")
-        for settings, arch, toolchain in (({"vcs.modified": "true"}, "arm64", "go1.27.3"), ({"vcs.revision": "0" * 40}, "arm64", "go1.27.3"), ({}, "amd64", "go1.27.3"), ({"CGO_ENABLED": "1"}, "arm64", "go1.27.3"), ({}, "arm64", "go1.27.2")):
+        release.check_build(build_info(), "arm64", COMMIT, TOOLCHAIN)
+        for settings, arch, toolchain in (({"vcs.modified": "true"}, "arm64", TOOLCHAIN), ({"vcs.revision": "0" * 40}, "arm64", TOOLCHAIN), ({}, "amd64", TOOLCHAIN), ({"CGO_ENABLED": "1"}, "arm64", TOOLCHAIN), ({}, "arm64", "go1.27.2")):
             with self.assertRaises(release.ReleaseError):
                 release.check_build(build_info(**settings), arch, COMMIT, toolchain)
-        release.check_build(build_info(), "arm64", COMMIT, "go1.27.3", "v0.1.0")
+        release.check_build(build_info(), "arm64", COMMIT, TOOLCHAIN, "v0.1.0")
         with self.assertRaisesRegex(release.ReleaseError, "empty GOMODCACHE"):
-            release.check_build(build_info(), "arm64", COMMIT, "go1.27.3", "v0.1.1")
+            release.check_build(build_info(), "arm64", COMMIT, TOOLCHAIN, "v0.1.1")
 
     def test_archive_is_byte_identical_and_normalized(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -99,7 +100,7 @@ class ReleaseBuildTests(unittest.TestCase):
         self.assertTrue(document["bomFormat"] and document["specVersion"] and document["serialNumber"].startswith("urn:uuid:"))
         refs = [component["bom-ref"] for component in document["components"]]
         self.assertEqual(len(refs), len(set(refs)))
-        self.assertIn("pkg:golang/stdlib@1.27.3", refs)
+        self.assertIn("pkg:golang/stdlib@" + TOOLCHAIN.removeprefix("go"), refs)
         self.assertIn("pkg:golang/example.com/fork@v2.1.0%2Bincompatible", refs)
         self.assertNotIn("pkg:golang/example.com/old@v2.0.0%2Bincompatible", refs)
         self.assertEqual(document["metadata"]["timestamp"], "2023-11-14T22:13:20Z")
@@ -143,7 +144,7 @@ class ReleaseBuildTests(unittest.TestCase):
     def test_refusals_write_nothing(self):
         cases = [
             (release.DEV_VERSION, {"status": "?? stray\n"}, "uncommitted"),
-            (release.DEV_VERSION, {"goversion": "go1.27.2"}, "requires go1.27.3"),
+            (release.DEV_VERSION, {"goversion": "go1.27.2"}, f"requires {TOOLCHAIN}"),
             (release.DEV_VERSION, {"fail_arch": "arm64"}, "go build failed"),
             ("0.1.0", {"tags": "v0.1.0-rc.1\n"}, "does not point at HEAD"),
         ]

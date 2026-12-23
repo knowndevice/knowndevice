@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# An issuer whose authority the device trusts and the broker does not.
+set -eu
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+cat > "$work/request.csr"
+printf 'extendedKeyUsage=clientAuth\n' > "$work/extensions"
+openssl x509 -req -in "$work/request.csr" -copy_extensions copy -extfile "$work/extensions" \
+  -CA /etc/issuer/ca.crt -CAkey /etc/issuer/ca.key -days 365 -out "$work/device.crt" 2> "$work/log" || { cat "$work/log" >&2; exit 1; }
+cat "$work/device.crt"

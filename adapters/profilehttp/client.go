@@ -301,7 +301,7 @@ func (c *Client) post(ctx context.Context, role, path string, k *device.Credenti
 	}
 	switch result.Status {
 	case "not-started":
-		if result.Evidence == nil {
+		if result.Evidence == nil || len(result.Certificate) != 0 || result.Application != nil || result.Withdrawal != nil || result.Inventory != nil {
 			return result, device.ErrUnknown
 		}
 		return result, device.ErrNotFound

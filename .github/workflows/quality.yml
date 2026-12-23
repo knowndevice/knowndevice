@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: .go-version
           cache: false
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: .go-version
           cache: false
@@ -127,5 +127,34 @@ jobs:
           path: |
             ${{ runner.temp }}/knowndevice-fs-faults/logs/
             ${{ runner.temp }}/knowndevice-fs-faults/summary.txt
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Rotate certificates against real services
+        timeout-minutes: 15
+        env:
+          ROTATION_DIR: ${{ runner.temp }}/knowndevice-rotation
+        run: python3 scripts/rotation_lab.py --execute --out "$ROTATION_DIR"
+      # The directory also holds test binaries; only logs/ and summary.txt may
+      # leave the runner, and only after the scan.
+      - name: Scan rotation logs for secret markers
+        id: rotation_scan
+        if: failure()
+        env:
+          ROTATION_DIR: ${{ runner.temp }}/knowndevice-rotation
+        run: |
+          if [[ ! -d "$ROTATION_DIR/logs" ]]; then
+            echo "The rotation lab did not start; no logs to upload."
+            exit 0
+          fi
+          python3 scripts/secret_scan.py "$ROTATION_DIR/logs" --file "$ROTATION_DIR/summary.txt"
+          echo "upload=true" >> "$GITHUB_OUTPUT"
+      - name: Upload rotation logs
+        if: failure() && steps.rotation_scan.outputs.upload == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rotation-logs-${{ matrix.arch }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/knowndevice-rotation/logs/
+            ${{ runner.temp }}/knowndevice-rotation/summary.txt
           if-no-files-found: warn
           retention-days: 14

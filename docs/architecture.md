@@ -1,5 +1,23 @@
 # Architecture
 
+## Rotation on one device
+
+| Package | Owns |
+| --- | --- |
+| `cmd/knowndevice` | `check` and `rotate` commands, exit codes, JSON reports |
+| `internal/rotation` | Configuration, managed directory, order of a rotation, continuation after an interruption, commands of the operator, the step-ca client |
+| `internal/endpoint` | One connection to an MQTT or HTTPS endpoint with a given pair |
+| `internal/testpki` | Certificate authority and broker stub for tests |
+
+These packages share only the strict YAML decoder with the reference lab. The order
+of a rotation and the states on disk are in
+[RFC 0007](decisions/0007-standalone-rotation.md).
+
+The rest of this document describes the frozen
+[reference lab](reference/reference-lab.md).
+
+## Reference lab
+
 The delivered development profile is described in
 [RFC 0004](decisions/0004-first-device-path.md). Public alpha contracts live in
 `sdk/device` and `sdk/credentialprofile`; internal aliases preserve the existing

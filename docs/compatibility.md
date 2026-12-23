@@ -1,8 +1,26 @@
 # Compatibility
 
-The reference implementation is `0.0.0-dev`, without a supported device release
-or stable SDK. Alpha changes require matching decisions, code, schemas,
-examples and tests.
+Every version is `0.0.0-dev`. There is no supported release and no stable contract.
+Alpha changes require matching decisions, code, examples and tests.
+
+## Rotation on one device
+
+| Surface | Version | Behavior |
+| --- | --- | --- |
+| Configuration | `knowndevice/rotation-v1alpha1` | Unknown fields and other versions are refused |
+| Reports of `rotate` | `knowndevice/rotation-v1alpha1` | New fields can appear; read `result`, `verified` and `problems` by name |
+| Reports of `check` | `knowndevice/check-v1alpha1` | The same |
+| `state.json` | `schemaVersion` 1 | A run refuses other versions and unknown fields, and changes nothing |
+| Paths | `current/cert.pem` and `current/key.pem` in the managed directory | An application depends on them, so they will not change within the alpha |
+
+An older program that meets newer state refuses it. The pair in `current` keeps
+working. To continue with the older program, copy the two files elsewhere, remove
+the managed directory and repeat `rotate adopt`.
+
+Go 1.27.5 builds the program for Linux amd64 and arm64. On other systems it compiles
+for development, but it cannot observe whether a process opens the new key.
+
+## Reference lab, frozen
 
 [RFC 0005](decisions/0005-credential-profiles.md) defines the implemented opt-in profile-aware
 v1alpha2 on fresh version-2 device/server stores. It preserves the legacy
@@ -27,7 +45,7 @@ read-only version inspection cannot safely reconstruct it. Keep journal,
 sidecars, slots, pointer and tombstones together. No backup/restore tool or
 clone resistance is delivered.
 
-Go 1.27.3 builds Linux amd64/arm64. Runtime evidence must state architecture and
+Go 1.27.5 builds Linux amd64/arm64. Runtime evidence must state architecture and
 emulation; cross-compilation is not hardware evidence. Negative expired-client
 TLS observation depends on the tested alert shape; unknown shapes fail closed.
 

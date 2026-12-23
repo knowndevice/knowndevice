@@ -8,6 +8,20 @@ No device release has been published. Stable SDK/migrations, published release
 artifacts, hardware protection and power-cut validation remain outside this
 development profile.
 
+### Rotation on one device
+
+- Added `knowndevice check`. It asks a real MQTT broker or HTTPS server whether it
+  accepts a certificate and whether it needs one at all.
+- Added `knowndevice rotate adopt`, `run` and `status`. They replace the key and
+  certificate of one TLS client without a server component. The endpoint has to
+  accept a new pair before the application gets it. If the application fails
+  with the new pair, the program restores the old pair if it still works.
+- Added systemd units, a rotation guide, RFC 0007, and a lab with step-ca, Mosquitto
+  and two gateways that run systemd.
+- Froze the reference controller, the credential profiles, the SDK, the process
+  adapters and the adapter generator. They get security fixes and dependency
+  updates only.
+
 ### Reference path
 
 - Added the architecture, roadmap, decision records, threat model and
@@ -71,11 +85,24 @@ development profile.
   unavailable endpoints, timeouts and generic errors remain unknown.
 - Report an active v2 probe during a pending rotation as unavailable (exit 3,
   unknown health) instead of building an adapter without the target plan.
+- Require a current application observation before withdrawal or revocation also
+  when an interrupted operation resumes at that step.
+- Do not store a rotation that the expired active certificate can never
+  authorize. It blocked recovery until manual intervention.
+- Report a refused plan under its own identifiers, and leave the outcome of
+  another pending operation unchanged.
+- Treat an absence response that carries a certificate or another result as
+  unknown, so it cannot lead to a second issuance.
+- Refuse a CSR or certificate chain with text hidden in front of a PEM block. A
+  decoder skips such text, which could contain a private key.
+- Sync key-store files again when an interrupted staging resumes, before the
+  slot is used for issuance.
+- Let the reference lab control service start after an interrupted policy write.
 
 ### Repository and build
 
 - Set the module path to `github.com/knowndevice/knowndevice`.
-- Pin Go 1.27.3, which includes `crypto/x509` security fixes.
+- Pin Go 1.27.5, which includes `crypto/x509` security fixes.
 - Add `scripts/lab_matrix.sh`, which runs the reference and both profile labs
   with built-in and generated-process adapters for one Linux architecture.
   CI runs it natively on amd64 and arm64.
@@ -85,7 +112,7 @@ development profile.
   containers and networks left after the run and the detected Docker mode.
 - Fix the CI workflow, which used the `runner` context in job-level `env`.
 - Check license coverage against both `go.mod` files in the gate, and document
-  how to handle dependency updates. Update SQLite to 1.61.0, yaml to 3.0.6 and
+  how to handle dependency updates. Update SQLite to 1.64.0, yaml to 3.0.6 and
   their indirect modules, with license files and generated adapter templates.
 - Give profile lab process compositions a 10 s request timeout, because two
   activation requests share one process call scope.
@@ -94,8 +121,10 @@ development profile.
 - Add `bash scripts/fs_faults.sh --execute` for the filesystem-fault
   profiles and a `filesystem-faults` CI job on native amd64 and arm64
   that retains logs and summaries.
-- Update the reference and profile labs from step-ca 0.29.0 to 0.30.2 and name
-  the new version in the documents that describe the current labs.
+- Update the reference and profile labs from step-ca 0.29.0 to 0.31.0 and from
+  Mosquitto 2.0.22 to 2.0.23, and name the new versions in the documents that
+  describe the current labs. Update paho.golang to 0.24.0 and jsonschema-go to
+  0.4.4.
 - Pin Go to `.go-version` and reject other versions; lint workflows with
   actionlint and shellcheck; fail on called govulncheck findings without
   reviewed exceptions. Run a `dco` sign-off check on pull requests; upload

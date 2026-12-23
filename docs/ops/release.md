@@ -1,12 +1,11 @@
 # Release process
 
-The current foundation can be shared as development work once repository
-and community contacts are configured. It is not the first useful device
-release. Follow the acceptance gates in [ROADMAP](../../ROADMAP.md).
+No version has been released. The [roadmap](../../ROADMAP.md) lists what has to be
+done before 0.1.0.
 
 ## Prepare
 
-Match every README/website claim to available code and the tested scope.
+Match every README claim to available code and the tested scope.
 Update changelog, integration versions, hardware matrix, schemas, CLI
 reference, migration notes, supported versions and known limitations.
 Run `make check`, `python3 scripts/check_repository.py --publication` (with a
@@ -55,7 +54,7 @@ ruleset that lets only maintainers create, move or delete `v*` tags.
 
 | File | Content |
 | --- | --- |
-| `knowndevice_<version>_linux_<arch>.tar.gz` | `bin/` with the five commands, LICENSE, NOTICE, README, CHANGELOG, `schemas/` and `third_party/licenses/`; commit time as mtime, root owner, fixed modes and order |
+| `knowndevice_<version>_linux_<arch>.tar.gz` | `bin/` with the five commands, LICENSE, NOTICE, README, CHANGELOG, the rotation guide, `packaging/systemd/`, `schemas/` and `third_party/licenses/`; commit time as mtime, root owner, fixed modes and order |
 | `knowndevice_<version>_linux_<arch>.cdx.json` | CycloneDX 1.6 SBOM from the binaries' own build info: binaries with SHA-256, Go modules with purl and `go.sum` hash, the standard library |
 | `SHA256SUMS` | SHA-256 of the four files above |
 
@@ -100,21 +99,8 @@ the issue milestone using completed acceptance evidence, not elapsed time.
 Remote release/push/deploy is separate from local preparation and follows
 the maintainer's existing authorized scope.
 
-## Cloudflare launch
+## Website
 
-Launch the site with 0.1.0 after its gates pass. Use a static site generated
-from maintained/versioned repository docs; choose the generator after
-comparing build size, Mermaid rendering and contributor setup.
-The site does not host fleet credentials, device APIs, or the coordinator.
-
-Build and review locally/private preview first. Publish to Cloudflare Pages
-or Workers Static Assets using the supplied account/domain and a reviewed
-build command. Cloudflare supports static HTML assets; confirm the chosen
-deployment method and account configuration before writing a workflow.
-[Cloudflare static site guide](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/).
-
-Configure canonical URLs, sitemap, robots, social metadata, accessible
-navigation, release links, and visible current/planned capability status.
-Verify domain/TLS, rendered diagrams, mobile/keyboard navigation, links,
-cache behavior and rollback. The repository workflow does not deploy
-automatically before the launch scope is authorized.
+There is no website, and none is planned before the
+[decision points](../../ROADMAP.md#decision-points) of the roadmap. The repository is
+the only place for documentation.

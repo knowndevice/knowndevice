@@ -375,6 +375,8 @@ func (s *Store) stageSlot(root *os.Root, binding device.Binding) (device.Handle,
 		s.at("stage-binding")
 	} else if err != nil {
 		return device.Handle{}, err
+	} else if err := syncFile(root, "binding.json"); err != nil {
+		return device.Handle{}, err
 	}
 	var intent bindingIntent
 	if decodeJSON(data, &intent) != nil || intent.SchemaVersion != s.scope.SchemaVersion || intent.Binding != binding {
@@ -384,6 +386,11 @@ func (s *Store) stageSlot(root *os.Root, binding device.Binding) (device.Handle,
 		h, _, err := s.slotSigner(root)
 		if err != nil || h.Binding != binding {
 			return device.Handle{}, fmt.Errorf("staged manifest requires intervention: %w", device.ErrConflict)
+		}
+		for _, name := range []string{"key.pem", "manifest.json"} {
+			if err := syncFile(root, name); err != nil {
+				return device.Handle{}, err
+			}
 		}
 		return h, syncDir(root)
 	} else if !os.IsNotExist(err) {
@@ -405,6 +412,8 @@ func (s *Store) stageSlot(root *os.Root, binding device.Binding) (device.Handle,
 		}
 		s.at("stage-key")
 	} else if err != nil {
+		return device.Handle{}, err
+	} else if err := syncFile(root, "key.pem"); err != nil {
 		return device.Handle{}, err
 	}
 	signer, err := parseSigner(keyData)

@@ -3,7 +3,32 @@
 This is a design baseline, not a completed security audit. Revisit it when
 an adapter, recovery path, storage format, or deployment profile changes.
 
-## Assets and trust boundaries
+## Rotation on one device
+
+`knowndevice rotate` runs on the device, usually as root, and has no server side.
+
+| Threat / failure | Response | Remaining limitation |
+| --- | --- | --- |
+| Interruption at any point | Every step is synced before the next one; the next run continues or returns | Storage that acknowledges writes it has not made can still lose them |
+| The authority issues a certificate for somebody else or from another issuer | Subject, alternative names, chain, usage and expiry are compared before the pair is stored | An authority that is itself compromised can issue a matching certificate |
+| The endpoint refuses the new certificate | The application keeps the old pair | A connection tests whether the endpoint accepts the certificate. The health command must check access to topics or paths |
+| An endpoint that accepts everybody | `check`, `adopt` and every switch also try a connection without a certificate. Acceptance without a certificate cannot verify a pair. If the endpoint also refuses the current pair in the same run, the program can switch to the new pair but cannot verify the rotation. An answer does not count if the endpoint never requested the certificate | A change between rotations goes unnoticed until the next rotation |
+| A directory or link of another user on the way to the pair that `adopt` copies | Every directory must belong to root, the current user or the owner of the file, every link to root or the current user | The owner of the file decides what it contains. A FUSE file system can invent owners if the administrator lets root enter it |
+| Another local user changes the configuration, a root certificate or a command | Every component of these paths must be writable only by root or the user of the run | Files that a command reads by itself, and a script passed to an interpreter, are not checked |
+| A part of the managed directory belongs to another user or can be written by one | `adopt`, `run` and `status` stop before they read a pair or remove a file | A process with the identity of the owner can change everything |
+| Another local user reads the key | Private directories and files; an optional group sees only the current pair and the last one before it that is known to work | Root, the group and the application can copy the key |
+| A stolen current key | None on the device: its owner can also obtain new certificates | Revoke it at the authority and enroll the device again |
+| A wrong device clock | The endpoint decides whether an apparently expired pair still works. The application gets no new pair without an answer. The run stops if the clock is more than one hour before the current certificate's validity period. After an unusable certificate, the program waits a quarter of the renewal period, at most one day, before requesting another | A clock that stops delays rotation until it shows the correct time again |
+| A reload that brings the device down again and again | At most six counted reloads for one rotation, ways back included, and two more only toward the pair that works. At most one rotation in a quarter of the renewal period or one day, even if a wrong clock makes every new certificate look due | Each of them can interrupt the application |
+| Rotations that look successful although the application stops working | The last pair that is known to work stays on disk until a rotation is verified, and the report names it | A person has to notice the report and adopt that pair again; it works only until it expires |
+| A full disk | The record of a switch and the links for it and its way back are written before it; the way back needs no space, and the next run recognizes one that could not be recorded | No rotation until there is space |
+| A failed read | The run ends without a change, and the next one decides | While the confirmed pair or the state cannot be read, every run fails and reports it |
+| Hostile text from the authority, the endpoint or a command | Answers are limited in size, control characters are removed, command output is not stored | Command output goes to standard error, so to the system journal |
+
+The certificate of the old pair stays valid until it expires. Rotation is not
+revocation.
+
+## Reference lab: assets and trust boundaries
 
 Protect operational and recovery private keys, identity/ownership bindings,
 CA and platform authorization, active-generation pointers, journal integrity,

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Tell a person about %i
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'date +%%s >> /var/log/alerts'

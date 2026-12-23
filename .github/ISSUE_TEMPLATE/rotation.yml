@@ -1,0 +1,31 @@
+name: Certificate rotation report
+description: >-
+  Describe a failed certificate rotation on your devices or your first attempt
+  to use this program.
+title: "rotation: "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        You do not have to use Known Device to report a failed rotation. Leave out
+        host names, addresses, serial numbers and keys. Report a vulnerability
+        [privately](https://github.com/knowndevice/knowndevice/security/advisories/new).
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What did you expect, what did the device do, and how did you notice?
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your setup
+      description: Certificate authority, broker or server, how certificates are rotated today, and roughly how many devices.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried with Known Device, if anything
+      description: The command, its exit code and its JSON report without names.
