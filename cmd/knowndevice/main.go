@@ -54,9 +54,14 @@ func writeJSON(w io.Writer, v any) error {
 }
 
 func command(stdout, stderr io.Writer) *cobra.Command {
-	root := &cobra.Command{Use: "knowndevice", Short: "Device identity continuity for the local reference lab", SilenceUsage: true, SilenceErrors: true, Args: cobra.NoArgs}
+	root := &cobra.Command{Use: "knowndevice", Short: "Replace the TLS client key and certificate of a device without losing a working pair", SilenceUsage: true, SilenceErrors: true, Args: cobra.NoArgs}
 	root.SetOut(stdout)
 	root.SetErr(stderr)
+	root.AddGroup(&cobra.Group{ID: "rotation", Title: "Rotation on one device:"}, &cobra.Group{ID: "lab", Title: "Reference lab, frozen:"})
+	for _, c := range []*cobra.Command{checkCommand(stdout), rotateCommand(stdout, stderr)} {
+		c.GroupID = "rotation"
+		root.AddCommand(c)
+	}
 	root.AddCommand(&cobra.Command{Use: "version", Short: "Print the build version", Args: cobra.NoArgs, RunE: func(c *cobra.Command, args []string) error {
 		_, err := fmt.Fprintln(stdout, version)
 		if err != nil {
@@ -65,7 +70,7 @@ func command(stdout, stderr io.Writer) *cobra.Command {
 		return nil
 	}})
 	var scenario string
-	sim := &cobra.Command{Use: "simulate", Short: "Run a deterministic in-memory fixture", Args: cobra.NoArgs, RunE: func(c *cobra.Command, args []string) error {
+	sim := &cobra.Command{Use: "simulate", GroupID: "lab", Short: "Run a deterministic in-memory fixture", Args: cobra.NoArgs, RunE: func(c *cobra.Command, args []string) error {
 		r, err := continuity.Simulate(scenario)
 		if err != nil {
 			return exitError{2, err}
@@ -79,7 +84,7 @@ func command(stdout, stderr io.Writer) *cobra.Command {
 		var configPath, planPath, mode, certificatePath string
 		var preflight bool
 		name := name
-		cmd := &cobra.Command{Use: name, Short: shorts[name], Args: cobra.NoArgs, RunE: func(c *cobra.Command, args []string) error {
+		cmd := &cobra.Command{Use: name, GroupID: "lab", Short: shorts[name], Args: cobra.NoArgs, RunE: func(c *cobra.Command, args []string) error {
 			cfg, err := device.LoadConfig(configPath)
 			if err != nil {
 				return exitError{2, err}
@@ -460,17 +465,32 @@ func labCheckpoint(stateDir string) func(string) error {
 }
 func reference(root *cobra.Command) string {
 	var b strings.Builder
-	b.WriteString("# CLI reference\n\nVersion: 0.0.0-dev. Device commands select explicit v1alpha1 reference or\nv1alpha2 credential profiles; fixtures report their separate in-memory scope.\n\n")
-	for _, c := range root.Commands() {
-		if c.Hidden || c.Name() == "help" || c.Name() == "completion" {
-			continue
+	fmt.Fprintf(&b, "# CLI reference\n\nVersion: %s. JSON reports use stdout; messages and errors use stderr.\n\n", version)
+	describe := func(group string) {
+		for _, top := range root.Commands() {
+			if top.GroupID != group || top.Name() == "help" || top.Name() == "completion" {
+				continue
+			}
+			commands := []*cobra.Command{top}
+			if top.HasSubCommands() {
+				commands = top.Commands()
+			}
+			for _, c := range commands {
+				description := c.Short + "."
+				if c.Long != "" {
+					description = c.Long
+				}
+				fmt.Fprintf(&b, "### `%s`\n\n%s\n\n```text\n%s\n```\n\n", c.CommandPath(), description, c.Flags().FlagUsages())
+			}
 		}
-		description := c.Short + "."
-		if c.Long != "" {
-			description = c.Long
-		}
-		fmt.Fprintf(&b, "## `%s`\n\n%s\n\n```text\n%s\n```\n\n", c.CommandPath(), description, c.Flags().FlagUsages())
 	}
-	b.WriteString("Exit codes: 0 completed; 2 input/usage error; 3 transition blocked or unknown;\n4 local storage/output failure. JSON reports use stdout; errors use stderr.\nA fixture passing does not establish device or hardware success.\n")
+	b.WriteString("## Rotation on one device\n\n")
+	describe("rotation")
+	b.WriteString("Exit codes: 0 done or nothing to do; 2 wrong usage or configuration; 3 a person has\nto act; 4 local storage or output failure; 5 the certificate has expired.\n\n")
+	b.WriteString("## Other commands\n\n")
+	describe("")
+	b.WriteString("## Reference lab, frozen\n\nDevice commands select explicit v1alpha1 reference or v1alpha2 credential profiles;\nfixtures report their separate in-memory scope.\n\n")
+	describe("lab")
+	b.WriteString("Exit codes: 0 completed; 2 input/usage error; 3 transition blocked or unknown;\n4 local storage/output failure. A fixture passing does not establish device or\nhardware success.\n")
 	return b.String()
 }

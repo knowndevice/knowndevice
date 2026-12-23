@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Regularly rotate the TLS client certificate of %i
+
+[Timer]
+# These times do not depend on the wall clock, which can be wrong after a boot.
+OnBootSec=5min
+OnUnitActiveSec=1h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
